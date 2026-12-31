@@ -83,15 +83,15 @@ Todas las ramas críticas del flujo fueron probadas de punta a punta con correos
 Las capturas de pantalla de cada escenario y de los correos generados se encuentran disponibles en la carpeta `/capturas/` del repositorio:
 
 1. **Caso `PROGRAMAR` (`If2` → `true` → `Send a message`)**
-   * Flujo ejecutado: [Ver captura](./capturas/01-flujo-programar.png)
-   * Correo recibido: [Ver captura](./capturas/02-correo-programar.png)
+   * Flujo ejecutado: [Ver captura](capturas/PROGRAMAR.png)
+   * Correo recibido: [Ver captura](capturas/PROGRAMAR-CORREO.png)
 2. **Caso `DERIVAR_REVISION` (`If2` → `false` → `Send a message1`)**
-   * Flujo ejecutado: [Ver captura](./capturas/03-flujo-derivar-revision.png)
-   * Correo recibido: [Ver captura](./capturas/04-correo-revision-requerida.png)
+   * Flujo ejecutado: [Ver captura](.capturas/DERIVAR-REVISION.png)
+   * Correo recibido: [Ver captura](.capturas/DERIVAR_REVISION-CORREO.png)
 3. **Caso `MERCADO_INTERNO_CONSULTA` (`If1` → `false` → `Edit Fields3`)**
-   * Flujo ejecutado: [Ver captura](./capturas/05-flujo-mercado-interno.png)
+   * Flujo ejecutado: [Ver captura](capturas/MERCADO_INTERNO_CONSULTA.png)
 4. **Caso Contingencia API (`If` → `false` → `Edit Fields1`)**
-   * Flujo ejecutado: [Ver captura](./capturas/06-flujo-contingencia-api.png)
+   * Flujo ejecutado: [Ver captura](capturas/Caso-Contingencia-API.png)
 
 ---
 
