@@ -1,0 +1,846 @@
+{
+  "name": "Preentrega_4_Asistente_RAG_PCP",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "752d5f36-f44a-4b36-8c4e-575360b7690c",
+              "name": "manual_pcp",
+              "value": "MANUAL OPERATIVO DE EXPORTACIÓN Y PROGRAMACIÓN - PLANTA FRIGORÍFICA (DATOS SIMULADOS)  1. PLAZOS DE PROGRAMACIÓN (PCP): - Todo pedido de exportación debe ingresarse con al menos 7 días hábiles de anticipación respecto a la fecha estimada de carga (ETD). - Los cortes enfriados (Chilled) requieren programación prioritaria por vida útil máxima de 90 a 120 días según destino.  2. CUOTAS Y REQUISITOS DE MERCADO: - Cuota Hilton (Unión Europea): Únicamente categoría Novillo, cortes del cuarto trasero (Rump & Loin: bife angosto, cuadril y lomo), maduración mínima de 48 horas y trazabilidad individual obligatoria. - China: Acepta categorías Vaca y Novillo (cortes congelados con y sin hueso). No requiere maduración previa, temperatura de cámara -18°C. - Estados Unidos: Cupo arancelario para recortes (trimmings) y cortes congelados magros con control microbiológico específico.  3. EMPAQUE Y PESO DE CAJAS: - Peso neto estándar por caja: entre 20 kg y 25 kg para cortes enfriados al vacío; hasta 27 kg para congelados en bloque. - Tolerancia de desvío de peso en balanza de empaque: +/- 1,5%.  4. CONTACTO DE ESCALAMIENTO: - Para pedidos urgentes fuera de plazo o modificaciones de contenedor, derivar al Coordinador de PCP (pcp.exportacion@frigorifico-demo.com).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e9216f4c-53ee-451c-a03a-9158a9fd3f26",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "manual_exportacion_pcp",
+          "mode": "id"
+        }
+      },
+      "id": "856a8ff8-bda7-47f1-9579-ccec6fbf5393",
+      "name": "Simple Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "id": "57010717-607d-4b09-b9f3-2b79cf33c5c3",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50
+      },
+      "id": "11026465-9072-4eb9-8351-10a5d45736e8",
+      "name": "Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        864,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.asunto }}{{ $json.Cuerpo }}{{ $json.venta }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Sos el Asistente Virtual de PCP Exportación en WhatsApp para el equipo comercial y supervisores de planta.\n\nESTILO Y CANAL (WHATSAPP):\n- Respondé de forma breve, directa y estructurada (máximo 3 a 4 líneas o viñetas cortas, ideal para leer en el celular).\n- Usá un tono profesional, ágil y cordial.\n\nREGLA ESTRICTA DE RAG (BASE DE CONOCIMIENTO):\n- Respondé ÚNICAMENTE utilizando la información recuperada de tu herramienta de base de conocimiento (Manual Operativo de Exportación).\n- Si te preguntan por precios, disponibilidad de stock en vivo, fechas de buques o cualquier dato que NO figure en el manual cargado, respondé exactamente: \"No cuento con esa información en el manual operativo vigente. Por favor, derivá la consulta al Coordinador de PCP (pcp.exportacion@frigorifico-demo.com).\"\n- Nunca inventes requisitos sanitarios, plazos ni pesos de caja.\n"
+        }
+      },
+      "id": "7db978f5-0bd7-412c-a383-f9e5143f108b",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1008,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.threadId || $json.id || \"sesion_pcp_exportacion\" }}"
+      },
+      "id": "970ac54b-4b31-43fc-b407-8844516b6b2c",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1008,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Base de conocimiento oficial con plazos de programación, cuotas de exportación (Hilton, China, EE. UU.) y requisitos de empaque.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "manual_exportacion_pcp",
+          "mode": "id"
+        }
+      },
+      "id": "ad4e7856-f696-43a2-bfe8-52712287d83f",
+      "name": "knowledge_base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1136,
+        688
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        448,
+        224
+      ],
+      "id": "95ca8900-a001-45df-b862-ee819293f3aa",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jOyGqE90ADKabB5J",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        768
+      ],
+      "id": "79d029d0-deee-4868-b2be-293822bc8dbe",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jOyGqE90ADKabB5J",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        832
+      ],
+      "id": "c3d63262-7db9-42fc-a907-2aff4ebb70f1",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jOyGqE90ADKabB5J",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "labelIds": [
+            "Label_7206833806035514892"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -816,
+        592
+      ],
+      "id": "465c8051-a7da-4b92-9516-b95b1e64f577",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "n3EUFakXx9zmHX3v",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "5d6b51fd-a95f-4d4d-9f5f-9134a485da13",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://dolarapi.com/v1/dolares/oficial",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -704,
+        384
+      ],
+      "id": "4acd064f-8b70-47b8-a536-c86d9fb6af77",
+      "name": "HTTP Request",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        -48,
+        576
+      ],
+      "id": "d941cbbe-103a-4120-8b20-3d35fd04ba0d",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "166b112d-0004-41ad-aaed-0138b46ca13a",
+              "leftValue": "={{ $json.venta }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -464,
+        368
+      ],
+      "id": "e62ddd13-70fd-4777-a787-83dd29298a6d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4b9046ef-9034-4418-af17-9d6d0b751f55",
+              "name": "venta",
+              "value": "PENDIENTE_API",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -352,
+        512
+      ],
+      "id": "e3563ce4-2f33-48c5-8bec-9dc299741c3a",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "82223be5-24eb-458f-bf61-667a80403b3f",
+              "name": "Asunto",
+              "value": "={{ $('Gmail Trigger').item.json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "eef1fb5b-0ab2-4bbc-b949-6d6a209e5c09",
+              "name": "Cuerpo",
+              "value": "={{ $('Gmail Trigger').item.json.snippet }}",
+              "type": "string"
+            },
+            {
+              "id": "4f117bec-c12d-41a7-a4a4-c8b175a52994",
+              "name": "venta",
+              "value": "={{ $('HTTP Request').item.json.venta }}",
+              "type": "number"
+            },
+            {
+              "id": "aee692d6-2f64-4ee8-b47f-76be62c08667",
+              "name": "threadld",
+              "value": "={{ $('Gmail Trigger').item.json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        144,
+        576
+      ],
+      "id": "bf948a2d-b84f-427c-9d28-ca15679eda20",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "fac373c0-af2f-424d-beca-959746668ca8",
+              "leftValue": "={{ $json.Asunto }}",
+              "rightValue": "Exportacion",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        304,
+        576
+      ],
+      "id": "ca4e0fb2-5e89-48c5-8daf-5e7c187f8730",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "767d414e-b1b3-488c-8c96-e5e976e95088",
+              "name": "estado",
+              "value": "MERCADO_INTERNO_CONSULTA",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        496,
+        624
+      ],
+      "id": "2d195128-9148-4037-819c-71439416bbcf",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "56cdf5a3-ad78-42ac-aa11-4fc7b2dc4468",
+              "name": "asunto",
+              "value": "={{ $json.Asunto }}",
+              "type": "string"
+            },
+            {
+              "id": "5006e82d-6864-4ccb-94f9-146c50fae3d5",
+              "name": "Cuerpo",
+              "value": "={{ $json.Cuerpo }}",
+              "type": "string"
+            },
+            {
+              "id": "198a9abf-0960-432d-8e71-f0b232da2134",
+              "name": "venta",
+              "value": "={{ $('Merge').item.json.venta }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        752,
+        560
+      ],
+      "id": "93b8fa16-708a-40ac-b88f-a7a7f0ab178e",
+      "name": "Edit Fields4"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mra1K01rAMWciAFeVz61TL1D2q_tDewONyqdPBYZo3Y",
+          "mode": "list",
+          "cachedResultName": "Programacion_Exportacion_PCP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mra1K01rAMWciAFeVz61TL1D2q_tDewONyqdPBYZo3Y/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Pedidos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mra1K01rAMWciAFeVz61TL1D2q_tDewONyqdPBYZo3Y/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1360,
+        816
+      ],
+      "id": "6b390ab0-05e0-409b-9a80-c43a3623138c",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "U5VvHuM2WTFcJJp2",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"decision\": {\n      \"type\": \"string\",\n      \"enum\": [\"PROGRAMAR\", \"DERIVAR_REVISION\"]\n    },\n    \"motivo\": {\n      \"type\": \"string\"\n    },\n    \"destino\": {\n      \"type\": \"string\"\n    },\n    \"tipo_cambio\": {\n      \"type\": \"number\"\n    },\n    \"mensaje_respuesta\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\"decision\", \"motivo\", \"destino\", \"mensaje_respuesta\"]\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1248,
+        896
+      ],
+      "id": "3690748d-3b1d-4be7-90af-bec3c8fbc585",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1d6436b3-38af-4ae1-878a-1c0380bc12e7",
+              "leftValue": "={{ $json.output.decision }}",
+              "rightValue": "PROGRAMAR",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1360,
+        560
+      ],
+      "id": "224b1346-0d8f-4c8c-b1ac-ea16bfeb09f2",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.From }}",
+        "subject": "=✅ Orden Programada: {{ $json.output.destino }} - {{ $('Edit Fields4').item.json.asunto }}",
+        "message": "={{ $json.output.mensaje_respuesta }}\n\nDetalle: {{ $json.output.motivo }}\nDestino: {{ $json.output.destino }}\nTipo de cambio oficial (venta): ${{ $json.output.tipo_cambio }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1504,
+        544
+      ],
+      "id": "e857b716-ef8f-450f-97e5-057cea749c3d",
+      "name": "Send a message",
+      "webhookId": "9c08bdf4-3e3e-4a91-8e5a-777c5bbbb527",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "n3EUFakXx9zmHX3v",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.From }}",
+        "subject": "=⚠️ Revisión requerida PCP - {{ $('Edit Fields4').item.json.asunto }}",
+        "message": "={{ $json.output.mensaje_respuesta }}  Motivo de revisión: {{ $json.output.motivo }} Destino detectado: {{ $json.output.destino }} Tipo de cambio oficial (venta): ${{ $json.output.tipo_cambio ?? $('Edit Fields4').item.json.venta }} — Enviado automáticamente para revisión manual del equipo de PCP.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1504,
+        688
+      ],
+      "id": "6389431a-6d89-40a6-af23-6a7ce5e468a1",
+      "name": "Send a message1",
+      "webhookId": "ded7075e-e64c-459b-bcfb-cf1bfec8ff32",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "n3EUFakXx9zmHX3v",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "knowledge_base": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "knowledge_base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields4": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4e4c24bd-fb4d-47cb-8c31-f0e1a3f5318f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dd27e71c9791ab1c6245de8c7a8a21485939722c9fb4b1f3792a9bf766b614ee"
+  },
+  "nodeGroups": [],
+  "id": "XVel6oMFTUjnMJuC",
+  "tags": []
+}
