@@ -86,8 +86,8 @@ Las capturas de pantalla de cada escenario y de los correos generados se encuent
    * Flujo ejecutado: [Ver captura](capturas/PROGRAMAR.png)
    * Correo recibido: [Ver captura](capturas/PROGRAMAR%20CORREO.png)
 2. **Caso `DERIVAR_REVISION` (`If2` → `false` → `Send a message1`)**
-   * Flujo ejecutado: [Ver captura](.capturas/DERIVAR%20REVISION.png)
-   * Correo recibido: [Ver captura](.capturas/DERIVAR_REVISION-CORREO.png)
+   * Flujo ejecutado: [Ver captura](.capturas/DERIVAR_REVISION.png)
+   * Correo recibido: [Ver captura](.capturas/DERIVAR_REVISION%20CORREO.png)
 3. **Caso `MERCADO_INTERNO_CONSULTA` (`If1` → `false` → `Edit Fields3`)**
    * Flujo ejecutado: [Ver captura](capturas/MERCADO_INTERNO_CONSULTA.png)
 4. **Caso Contingencia API (`If` → `false` → `Edit Fields1`)**
